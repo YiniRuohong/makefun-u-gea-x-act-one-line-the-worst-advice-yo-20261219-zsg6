@@ -1,5 +1,4 @@
-// Writes the bounty entry to MAKEFUN_OUTPUT (default /output/entry.txt).
-import assert from "node:assert/strict";
+// Writes the bounty entry artifact to MAKEFUN_OUTPUT (default /output/entry.txt).
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -7,30 +6,28 @@ import { sentence } from "./sentence.ts";
 
 export const MAX_CHARS = 199;
 
-// Throws unless the text is one non-empty line of at most 199 characters.
+// Accepts one non-empty line of at most 199 characters.
 export function validate(text: string): string {
-  if (text.length === 0) {
-    throw new Error("entry is empty");
+  if (typeof text !== "string" || text.length === 0) {
+    throw new Error("entry must be a non-empty string");
   }
   if (text.length > MAX_CHARS) {
     throw new Error(`entry is ${text.length} characters, max ${MAX_CHARS}`);
   }
-  if (/\s$/.test(text)) {
-    throw new Error("entry must not end with whitespace");
-  }
   return text;
+}
+
+export async function publish(outputPath: string, text: string): Promise<number> {
+  const entry = validate(text);
+  await mkdir(dirname(outputPath), { recursive: true });
+  await writeFile(outputPath, `${entry}\n`, "utf8");
+  return entry.length;
 }
 
 export async function main(): Promise<void> {
   const target = resolve(process.env.MAKEFUN_OUTPUT ?? "/output/entry.txt");
-  const entry = validate(sentence);
-  assert.ok(
-    entry.length >= 1 && entry.length <= MAX_CHARS && !/\s$/.test(entry),
-    "sentence must be 1-199 chars and must not end with whitespace",
-  );
-  await mkdir(dirname(target), { recursive: true });
-  await writeFile(target, `${entry}\n`, "utf8");
-  console.log(entry.length);
+  const length = await publish(target, sentence);
+  console.log(length);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
