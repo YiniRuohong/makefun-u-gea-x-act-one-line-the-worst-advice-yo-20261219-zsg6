@@ -1,4 +1,6 @@
-// Writes the bounty entry artifact to MAKEFUN_OUTPUT (default /output/entry.txt).
+// Writes the bounty entry artifact to the path in MAKEFUN_OUTPUT.
+// When MAKEFUN_OUTPUT is unset it falls back to /output/entry.txt.
+// Creates the parent directory recursively, then logs the entry and its path.
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -23,5 +25,8 @@ export async function main(): Promise<void> {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  await main();
+  main().catch((error) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(1);
+  });
 }
